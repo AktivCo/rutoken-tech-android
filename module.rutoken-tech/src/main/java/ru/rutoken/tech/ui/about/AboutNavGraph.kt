@@ -6,9 +6,7 @@
 
 package ru.rutoken.tech.ui.about
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavGraphBuilder
-import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.ui.main.Destination
 import ru.rutoken.tech.ui.main.composable
 
@@ -19,12 +17,8 @@ sealed class AboutDestination(override val route: String) : Destination {
     data object About : AboutDestination("about/about")
 }
 
-fun NavGraphBuilder.addAboutDestinations(sessionHolder: AppSessionHolder, openDrawer: () -> Unit) {
+fun NavGraphBuilder.addAboutDestinations(openDrawer: () -> Unit) {
     composable(AboutDestination.About) {
-        LaunchedEffect(Unit) {
-            sessionHolder.resetSession() // Clear session on about screen every time it is opened
-        }
-
         AboutScreen(openDrawer)
     }
 }

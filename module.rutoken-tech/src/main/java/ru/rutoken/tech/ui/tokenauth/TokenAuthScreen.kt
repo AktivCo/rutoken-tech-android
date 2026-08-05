@@ -14,12 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.fragment.app.FragmentActivity
-import kotlinx.coroutines.launch
 import ru.rutoken.tech.session.AppSessionType
 import ru.rutoken.tech.ui.components.ProgressIndicatorDialog
 import ru.rutoken.tech.ui.components.alertdialog.ConnectTokenDialog
@@ -37,7 +36,6 @@ fun TokenAuthScreen(
 ) {
     val enterPinSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showEnterPinBottomSheet by remember { mutableStateOf(true) }
-    val scope = rememberCoroutineScope()
 
     val activity = LocalContext.current as FragmentActivity
 
@@ -67,10 +65,9 @@ fun TokenAuthScreen(
 
     LaunchedEffect(biometryUpdateDone) {
         if (biometryUpdateDone) {
-            scope.launch { enterPinSheetState.hide() }.invokeOnCompletion {
-                showEnterPinBottomSheet = false
-                onAuthDone()
-            }
+            enterPinSheetState.hide()
+            showEnterPinBottomSheet = false
+            onAuthDone()
         }
     }
 }
@@ -86,7 +83,8 @@ private fun EnterPinBottomSheet(
     val pinErrorText by viewModel.pinErrorText.observeAsState("")
     val isButtonEnabled by viewModel.isButtonEnabled.observeAsState(false)
     val hasBiometricPin by viewModel.hasBiometricPin.observeAsState(false)
-    val pinValue by viewModel.pinValue.observeAsState("")
+    val pinValue by viewModel.pinValue.observeAsState(TextFieldValue())
+    val shouldInitPinInput by viewModel.shouldInitPinInput.observeAsState(false)
 
     EnterPinBottomSheet(
         pinValue = pinValue,
@@ -97,7 +95,9 @@ private fun EnterPinBottomSheet(
         sheetState = sheetState,
         onDismissRequest = onNavigateBack,
         hasBiometricPin = hasBiometricPin,
-        onDecryptBiometricPin = onDecryptBiometricPin
+        onDecryptBiometricPin = onDecryptBiometricPin,
+        shouldInitPinInput = shouldInitPinInput,
+        onPinInputInitialized = viewModel::onPinInputInitialized
     )
 }
 

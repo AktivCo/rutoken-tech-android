@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,19 +30,24 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -64,6 +71,7 @@ import ru.rutoken.tech.ui.utils.bottomSheetWindowInsets
 import ru.rutoken.tech.ui.utils.errorDialogData
 import ru.rutoken.tech.ui.utils.expandedSheetState
 import ru.rutoken.tech.ui.utils.getHideKeyboardAction
+import ru.rutoken.tech.ui.utils.requestTextInputFocus
 
 @Composable
 fun GenerateCertificateScreen(
@@ -72,18 +80,26 @@ fun GenerateCertificateScreen(
     onLogout: () -> Unit,
 ) {
     val keyPairs by viewModel.keyPairs.observeAsState(emptyList())
+    val selectedKeyPair by viewModel.selectedKeyPair.observeAsState()
+    val owner by viewModel.owner.observeAsState(TextFieldValue())
     val shouldLogout by viewModel.shouldLogout.observeAsState(false)
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
-    if (shouldLogout) onLogout()
+    LaunchedEffect(shouldLogout) {
+        if (shouldLogout) onLogout()
+    }
 
-    if (keyPairs.isNotEmpty()) {
+    if (keyPairs.isNotEmpty() && selectedKeyPair != null) {
         GenerateCertificateBottomSheet(
             sheetState = sheetState,
             onDismissRequest = onNavigateBack,
             keyPairs = keyPairs,
+            selectedKeyPair = selectedKeyPair!!,
+            owner = owner,
+            onKeyPairSelected = viewModel::onKeyPairSelected,
+            onOwnerChanged = viewModel::onOwnerChanged,
             onGenerationButtonClicked = viewModel::generateGostCertificate
         )
     }
@@ -93,7 +109,8 @@ fun GenerateCertificateScreen(
     SuccessDialog(
         viewModel = viewModel,
         onDismissOrConfirm = {
-            scope.launch { sheetState.hide() }.invokeOnCompletion {
+            scope.launch {
+                sheetState.hide()
                 if (!sheetState.isVisible) {
                     onNavigateBack()
                 }
@@ -108,7 +125,11 @@ fun GenerateCertificateBottomSheet(
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
     keyPairs: List<CkaID>,
-    onGenerationButtonClicked: (CkaID, String) -> Unit,
+    selectedKeyPair: CkaID,
+    owner: TextFieldValue,
+    onKeyPairSelected: (CkaID) -> Unit,
+    onOwnerChanged: (TextFieldValue) -> Unit,
+    onGenerationButtonClicked: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -118,9 +139,7 @@ fun GenerateCertificateBottomSheet(
         dragHandle = { BottomSheetDragHandle(sheetState = sheetState) },
         shape = bottomSheetCornerShape(sheetState = sheetState),
     ) {
-        var selectedKeyPair by remember { mutableStateOf(keyPairs.first()) }
-        var owner by remember { mutableStateOf("") }
-        val buttonEnabled = owner.isNotEmpty()
+        val buttonEnabled = owner.text.isNotEmpty()
 
         val focusManager = LocalFocusManager.current
         val keyboardController = LocalSoftwareKeyboardController.current
@@ -140,12 +159,12 @@ fun GenerateCertificateBottomSheet(
             KeyPairSelectionDropdownMenu(
                 keyPairs = keyPairs,
                 selectedKeyPair = selectedKeyPair,
-                onItemClick = { selectedKeyPair = it }
+                onItemClick = onKeyPairSelected
             )
 
             Spacer(Modifier.height(16.dp))
 
-            OwnerTextField(value = owner, onValueChange = { owner = it }, hideKeyboardAction = hideKeyboardAction)
+            OwnerTextField(value = owner, onValueChange = onOwnerChanged, hideKeyboardAction = hideKeyboardAction)
 
             Spacer(Modifier.height(24.dp))
 
@@ -158,7 +177,7 @@ fun GenerateCertificateBottomSheet(
             buttonEnabled = buttonEnabled,
             onClick = {
                 hideKeyboardAction()
-                onGenerationButtonClicked(selectedKeyPair, owner)
+                onGenerationButtonClicked()
             }
         )
     }
@@ -212,11 +231,31 @@ private fun KeyPairSelectionDropdownMenu(
 }
 
 @Composable
-private fun OwnerTextField(value: String, onValueChange: (String) -> Unit, hideKeyboardAction: () -> Unit) {
+private fun OwnerTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    hideKeyboardAction: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var isInitialFocusRequested by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (isInitialFocusRequested) return@LaunchedEffect
+
+        focusRequester.requestTextInputFocus(keyboardController)
+        isInitialFocusRequested = true
+        bringIntoViewRequester.bringIntoView()
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(it) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .focusRequester(focusRequester),
         label = { Text(text = stringResource(id = R.string.enter_owner)) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { hideKeyboardAction() }),
@@ -283,17 +322,16 @@ private fun ErrorDialog(viewModel: GenerateCertificateViewModel) {
 @Composable
 private fun GenerateCertificateBottomSheetPreview() {
     RutokenTechTheme {
+        val keyPairs = listOf(CkaID(), CkaID(), CkaID(), CkaID(), CkaID())
         GenerateCertificateBottomSheet(
             sheetState = expandedSheetState(),
             onDismissRequest = {},
-            keyPairs = listOf(
-                CkaID(),
-                CkaID(),
-                CkaID(),
-                CkaID(),
-                CkaID(),
-            ),
-            onGenerationButtonClicked = { _, _ -> }
+            keyPairs = keyPairs,
+            selectedKeyPair = keyPairs.first(),
+            owner = TextFieldValue(),
+            onKeyPairSelected = {},
+            onOwnerChanged = {},
+            onGenerationButtonClicked = {}
         )
     }
 }

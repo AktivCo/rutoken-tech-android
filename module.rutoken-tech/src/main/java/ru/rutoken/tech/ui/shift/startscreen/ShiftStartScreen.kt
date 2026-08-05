@@ -55,7 +55,9 @@ fun ShiftStartScreen(
         )
     }
 
-    viewModel.loadUsers()
+    LaunchedEffect(Unit) {
+        viewModel.loadUsers()
+    }
 
     val userLoginSessionLoaded by viewModel.loginAppSessionLoaded.observeAsState(false)
     LaunchedEffect(userLoginSessionLoaded) {

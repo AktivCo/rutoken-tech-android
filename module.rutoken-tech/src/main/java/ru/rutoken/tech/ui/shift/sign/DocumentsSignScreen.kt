@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import kotlinx.coroutines.launch
 import ru.rutoken.tech.R
@@ -63,7 +64,10 @@ fun DocumentsSignScreen(
     }
 
     LaunchedEffect(navigateBack) {
-        if (navigateBack) scope.launch { signatoriesSheetState.hide() }.invokeOnCompletion { onNavigateBack() }
+        if (navigateBack) {
+            signatoriesSheetState.hide()
+            onNavigateBack()
+        }
     }
 
     if (showEnterPinBottomSheet || enterPinSheetState.isVisible) {
@@ -143,7 +147,8 @@ private fun EnterPinBottomSheet(
 ) {
     val pinErrorText by viewModel.pinErrorText.observeAsState("")
     val isButtonEnabled by viewModel.isButtonEnabled.observeAsState(false)
-    val pinValue by viewModel.pinValue.observeAsState("")
+    val pinValue by viewModel.pinValue.observeAsState(TextFieldValue())
+    val shouldInitPinInput by viewModel.shouldInitPinInput.observeAsState(false)
 
     EnterPinBottomSheet(
         pinValue = pinValue,
@@ -154,7 +159,9 @@ private fun EnterPinBottomSheet(
         sheetState = sheetState,
         onDismissRequest = onNavigateBack,
         hasBiometricPin = false,
-        onDecryptBiometricPin = {}
+        onDecryptBiometricPin = {},
+        shouldInitPinInput = shouldInitPinInput,
+        onPinInputInitialized = viewModel::onPinInputInitialized
     )
 }
 

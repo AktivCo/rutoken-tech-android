@@ -6,13 +6,16 @@
 
 package ru.rutoken.tech.ui.tokenauth
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -30,9 +33,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import ru.rutoken.tech.R
 import ru.rutoken.tech.ui.components.BottomSheetTitle
 import ru.rutoken.tech.ui.components.NavigationBarSpacer
@@ -41,18 +44,21 @@ import ru.rutoken.tech.ui.theme.RutokenTechTheme
 import ru.rutoken.tech.ui.utils.bottomSheetWindowInsets
 import ru.rutoken.tech.ui.utils.expandedSheetState
 import ru.rutoken.tech.ui.utils.getHideKeyboardAction
+import ru.rutoken.tech.ui.utils.requestTextInputFocus
 
 @Composable
 fun EnterPinBottomSheet(
-    pinValue: String,
+    pinValue: TextFieldValue,
     pinErrorText: String?,
     buttonEnabled: Boolean,
-    onPinValueChanged: (String) -> Unit,
+    onPinValueChanged: (TextFieldValue) -> Unit,
     onButtonClicked: (String) -> Unit,
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
     hasBiometricPin: Boolean,
     onDecryptBiometricPin: () -> Unit,
+    shouldInitPinInput: Boolean = false,
+    onPinInputInitialized: () -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -60,8 +66,6 @@ fun EnterPinBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { bottomSheetWindowInsets() }
     ) {
-        BottomSheetTitle(stringResource(R.string.enter_pin))
-
         val focusRequester = remember { FocusRequester() }
         val isPinError = !pinErrorText.isNullOrEmpty()
         val focusManager = LocalFocusManager.current
@@ -71,42 +75,50 @@ fun EnterPinBottomSheet(
 
         val onClickAction = {
             hideKeyboardAction()
-            onButtonClicked(pinValue)
+            onButtonClicked(pinValue.text)
         }
 
-        OutlinedTextField(
-            value = pinValue,
-            onValueChange = {
-                onPinValueChanged(it)
-            },
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .focusRequester(focusRequester),
-            textStyle = MaterialTheme.typography.bodyLarge,
-            label = { Text(text = stringResource(id = R.string.pin_code)) },
-            supportingText = { Text(if (isPinError) pinErrorText!! else "") },
-            isError = isPinError,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { hideKeyboardAction() }),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-        )
+                .verticalScroll(rememberScrollState())
+        ) {
+            BottomSheetTitle(stringResource(R.string.enter_pin))
 
-        Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = pinValue,
+                onValueChange = {
+                    onPinValueChanged(it)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .focusRequester(focusRequester),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                label = { Text(text = stringResource(id = R.string.pin_code)) },
+                supportingText = { Text(if (isPinError) pinErrorText!! else "") },
+                isError = isPinError,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { hideKeyboardAction() }),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+            )
 
-        PrimaryButtonBox(stringResource(id = R.string.proceed), buttonEnabled, onClick = onClickAction)
+            Spacer(Modifier.height(16.dp))
 
-        NavigationBarSpacer()
+            PrimaryButtonBox(stringResource(id = R.string.proceed), buttonEnabled, onClick = onClickAction)
 
-        LaunchedEffect(Unit) {
-            if (hasBiometricPin) {
-                onDecryptBiometricPin()
-            } else {
-                delay(150) // Some devices do not show keyboard on autofocus without this delay
-                focusRequester.requestFocus()
-            }
+            NavigationBarSpacer()
+        }
+
+        LaunchedEffect(shouldInitPinInput) {
+            if (!shouldInitPinInput) return@LaunchedEffect
+
+            if (hasBiometricPin) onDecryptBiometricPin()
+            else focusRequester.requestTextInputFocus(keyboardController)
+
+            onPinInputInitialized()
         }
     }
 }
@@ -116,7 +128,7 @@ fun EnterPinBottomSheet(
 private fun EnterPinBottomSheetSuccess() {
     RutokenTechTheme {
         EnterPinBottomSheet(
-            pinValue = "12345678",
+            pinValue = TextFieldValue("12345678"),
             pinErrorText = null,
             buttonEnabled = true,
             onPinValueChanged = {},
@@ -134,7 +146,7 @@ private fun EnterPinBottomSheetSuccess() {
 private fun EnterPinBottomSheetError() {
     RutokenTechTheme {
         EnterPinBottomSheet(
-            pinValue = "1234567",
+            pinValue = TextFieldValue("1234567"),
             pinErrorText = stringResource(id = R.string.invalid_pin_supporting, 5),
             buttonEnabled = false,
             onPinValueChanged = {},

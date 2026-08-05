@@ -68,6 +68,10 @@ class CaTokenInfoViewModel(
         _noKeyPairsOnTokenDialogState.value = DialogState()
     }
 
+    override fun onCleared() {
+        sessionHolder.resetSession()
+    }
+
     private fun CaAppSession.toUiState(): CaTokenInfoUiState {
         val tokenType = when (tokenModel) {
             is VendorDefinedTokenModel.SmartCard, is SmartCard -> TokenType.IsoNfc

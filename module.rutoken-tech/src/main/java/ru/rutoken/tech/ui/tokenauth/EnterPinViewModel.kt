@@ -8,6 +8,8 @@ package ru.rutoken.tech.ui.tokenauth
 
 import android.content.Context
 import androidx.annotation.MainThread
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -39,14 +41,17 @@ class EnterPinViewModel(
     private val _isButtonEnabled = MutableLiveData(false)
     val isButtonEnabled: LiveData<Boolean> get() = _isButtonEnabled
 
-    private val _pinValue = MutableLiveData("")
-    val pinValue: LiveData<String> get() = _pinValue
+    private val _pinValue = MutableLiveData(TextFieldValue())
+    val pinValue: LiveData<TextFieldValue> get() = _pinValue
 
     private val _pinErrorText = MutableLiveData("")
     val pinErrorText: LiveData<String?> get() = _pinErrorText
 
     private val _hasBiometricPin = MutableLiveData(hasBiometricPin(applicationContext))
     val hasBiometricPin: LiveData<Boolean> get() = _hasBiometricPin
+
+    private val _shouldInitPinInput = MutableLiveData(true)
+    val shouldInitPinInput: LiveData<Boolean> get() = _shouldInitPinInput
 
     private val _biometryErrorDialogState = MutableLiveData(DialogState())
     val biometryErrorDialogState: LiveData<DialogState> get() = _biometryErrorDialogState
@@ -55,10 +60,15 @@ class EnterPinViewModel(
     val biometryUpdateDone: LiveData<Boolean> get() = _biometryUpdateDone
 
     @MainThread
-    fun onPinValueChanged(pinValue: String) {
+    fun onPinInputInitialized() {
+        _shouldInitPinInput.value = false
+    }
+
+    @MainThread
+    fun onPinValueChanged(pinValue: TextFieldValue) {
         _pinValue.value = pinValue
         _pinErrorText.value = null
-        _isButtonEnabled.value = pinValue.isNotEmpty()
+        _isButtonEnabled.value = pinValue.text.isNotEmpty()
     }
 
     fun onInvalidPin(errorText: String) {
@@ -76,7 +86,7 @@ class EnterPinViewModel(
             viewModelScope.launch(Dispatchers.IO) {
                 encryptWithBiometricPrompt(
                     activity = fragmentActivity,
-                    data = _pinValue.value!!.toByteArray(),
+                    data = _pinValue.value!!.text.toByteArray(),
                     onError = { _, _ ->
                         _biometryErrorDialogState.postValue(
                             DialogState(showDialog = true, data = failedBiometryActivationDialogData)
@@ -115,7 +125,8 @@ class EnterPinViewModel(
                     )
                 },
                 onSuccess = {
-                    _pinValue.postValue(String(it, Charsets.UTF_8))
+                    val pin = String(it, Charsets.UTF_8)
+                    _pinValue.postValue(TextFieldValue(text = pin, selection = TextRange(pin.length)))
                     _isButtonEnabled.postValue(true)
                 }
             )
@@ -123,7 +134,8 @@ class EnterPinViewModel(
     }
 
     fun clearPinValue() {
-        _pinValue.postValue("")
+        _pinValue.postValue(TextFieldValue())
+        _shouldInitPinInput.postValue(true)
     }
 
     private fun hasBiometricPin(context: Context): Boolean {

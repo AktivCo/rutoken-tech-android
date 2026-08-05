@@ -20,8 +20,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
-import org.koin.compose.koinInject
-import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.ui.about.AboutDestination
 import ru.rutoken.tech.ui.about.addAboutDestinations
 import ru.rutoken.tech.ui.bank.BankDestination
@@ -47,8 +45,6 @@ sealed class AppSectionDestination(override val route: String) : Destination {
 
 @Composable
 fun MainNavHost(navHostController: NavHostController, openDrawer: () -> Unit) {
-    val session: AppSessionHolder = koinInject()
-
     NavHost(
         navController = navHostController,
         startDestination = AppSectionDestination.Bank.route,
@@ -59,28 +55,28 @@ fun MainNavHost(navHostController: NavHostController, openDrawer: () -> Unit) {
             route = AppSectionDestination.Bank.route,
             startDestination = BankDestination.Start.route
         ) {
-            addBankDestinations(navHostController, session, openDrawer)
+            addBankDestinations(navHostController, openDrawer)
         }
 
         navigation(
             route = AppSectionDestination.Ca.route,
             startDestination = CaDestination.Start.route
         ) {
-            addCaDestinations(navHostController, session, openDrawer)
+            addCaDestinations(navHostController, openDrawer)
         }
 
         navigation(
             route = AppSectionDestination.Shift.route,
             startDestination = ShiftDestination.Start.route
         ) {
-            addShiftDestinations(navHostController, session, openDrawer)
+            addShiftDestinations(navHostController, openDrawer)
         }
 
         navigation(
             route = AppSectionDestination.About.route,
             startDestination = AboutDestination.About.route
         ) {
-            addAboutDestinations(session, openDrawer)
+            addAboutDestinations(openDrawer)
         }
     }
 }

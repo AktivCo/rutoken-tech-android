@@ -32,6 +32,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +82,7 @@ private fun PaymentsScreen(
 ) {
     val incomingPayments = payments.filter { !it.isOutgoing() }
     val outgoingPayments = payments.filter { it.isOutgoing() }
-    var showOutgoingPayments by remember { mutableStateOf(isOutgoingPaymentsSelected) }
+    var showOutgoingPayments by rememberSaveable { mutableStateOf(isOutgoingPaymentsSelected) }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -116,7 +117,7 @@ private fun PaymentsScreen(
                     showOutgoingPayments = false
                     scope.launch { scrollState.scrollTo(0) }
                 },
-                isLeftSectionSelected = isOutgoingPaymentsSelected,
+                isLeftSectionSelected = showOutgoingPayments,
                 leftSectionText = stringResource(R.string.outgoing_payments),
                 rightSectionText = stringResource(R.string.incoming_payments)
             )

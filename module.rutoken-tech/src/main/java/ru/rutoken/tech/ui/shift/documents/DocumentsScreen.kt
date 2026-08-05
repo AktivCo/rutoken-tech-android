@@ -78,6 +78,7 @@ import java.time.LocalDate
 fun DocumentsScreen(
     viewModel: DocumentsViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToDocumentsPreview: () -> Unit,
     isDocumentsToSignSelected: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -86,8 +87,16 @@ fun DocumentsScreen(
     val documentsToSign by viewModel.documentsToSign.observeAsState(emptyList())
     val signatoriesBottomSheetData by viewModel.documentsGroupSignatories.observeAsState(emptyList())
     val shouldLaunchFileProvider by viewModel.shouldLaunchFileProvider.observeAsState(false)
+    val shouldNavigateToDocumentsPreview by viewModel.shouldNavigateToDocumentsPreview.observeAsState(false)
 
     LaunchedEffect(Unit) { viewModel.updateDocumentsFlow() }
+
+    LaunchedEffect(shouldNavigateToDocumentsPreview) {
+        if (shouldNavigateToDocumentsPreview) {
+            onNavigateToDocumentsPreview()
+            viewModel.resetShouldNavigateToDocumentsPreviewState()
+        }
+    }
 
     if (signatoriesBottomSheetData.isNotEmpty()) {
         SignatoriesBottomSheet(

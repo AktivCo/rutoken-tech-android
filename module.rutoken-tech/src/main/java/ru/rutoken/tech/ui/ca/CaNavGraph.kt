@@ -6,12 +6,10 @@
 
 package ru.rutoken.tech.ui.ca
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.google.accompanist.navigation.material.bottomSheet
 import org.koin.androidx.compose.koinViewModel
-import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.session.AppSessionType
 import ru.rutoken.tech.ui.ca.generateobjects.certificate.GenerateCertificateScreen
 import ru.rutoken.tech.ui.ca.generateobjects.certificate.GenerateCertificateViewModel
@@ -36,15 +34,8 @@ sealed class CaDestination(override val route: String) : Destination {
     data object CertificateGeneration : CaDestination("ca/certificateGeneration")
 }
 
-fun NavGraphBuilder.addCaDestinations(
-    navController: NavController,
-    sessionHolder: AppSessionHolder,
-    openDrawer: () -> Unit,
-) {
+fun NavGraphBuilder.addCaDestinations(navController: NavController, openDrawer: () -> Unit) {
     composable(CaDestination.Start) {
-        LaunchedEffect(Unit) {
-            sessionHolder.resetSession() // Clear session on CA start screen every time it is opened
-        }
         CaStartScreen(
             onClickConnectToken = { navController.navigate(CaDestination.TokenAuth.route) { launchSingleTop = true } },
             openDrawer = openDrawer

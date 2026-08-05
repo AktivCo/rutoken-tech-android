@@ -6,13 +6,11 @@
 
 package ru.rutoken.tech.ui.bank
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.google.accompanist.navigation.material.bottomSheet
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.session.AppSessionType
 import ru.rutoken.tech.ui.bank.choosecertificate.ChooseNewCertificateScreen
 import ru.rutoken.tech.ui.bank.choosecertificate.ChooseNewCertificateViewModel
@@ -41,16 +39,8 @@ sealed class BankDestination(override val route: String) : Destination {
     data object Payment : BankDestination("bank/payments/{paymentTitle}")
 }
 
-fun NavGraphBuilder.addBankDestinations(
-    navController: NavController,
-    sessionHolder: AppSessionHolder,
-    openDrawer: () -> Unit,
-) {
+fun NavGraphBuilder.addBankDestinations(navController: NavController, openDrawer: () -> Unit) {
     composable(BankDestination.Start) {
-        LaunchedEffect(Unit) {
-            sessionHolder.resetSession() // Clear session on Bank start screen every time it is opened
-        }
-
         BankStartScreen(
             viewModel = koinViewModel<BankStartScreenViewModel>(),
             onNavigateToUserLogin = {

@@ -36,7 +36,6 @@ class DocumentsViewModel(
     private val sessionHolder: AppSessionHolder,
     private val shiftSignedDocumentRepository: ShiftSignedDocumentRepository,
     filesHelper: FilesHelper,
-    private val onNavigateToDocumentsPreview: () -> Unit,
 ) : ViewModel() {
     // ShiftUserLoginAppSession instance MUST exist by the time this ViewModel is instantiated
     private val shiftUserLoginSession: ShiftUserLoginAppSession
@@ -62,6 +61,9 @@ class DocumentsViewModel(
 
     private val _shouldLaunchFileProvider = MutableLiveData(false)
     val shouldLaunchFileProvider: LiveData<Boolean> get() = _shouldLaunchFileProvider
+
+    private val _shouldNavigateToDocumentsPreview = MutableLiveData(false)
+    val shouldNavigateToDocumentsPreview: LiveData<Boolean> get() = _shouldNavigateToDocumentsPreview
 
     fun onShareClicked(documents: SignedDocumentsGroup, onSharedFilesReady: (List<File>) -> Unit) =
         shareFilesDelegate.shareSignedDocumentsZip(documents.documents, getSharedZipName(), onSharedFilesReady)
@@ -104,14 +106,19 @@ class DocumentsViewModel(
         with(documentsGroup.documents) {
             shiftUserLoginSession.chosenDocuments = DocumentsPreviewInfo(this, indexOf(document))
         }
-        onNavigateToDocumentsPreview()
+        _shouldNavigateToDocumentsPreview.value = true
     }
 
     @MainThread
     fun onNavigateToPreview() {
         shiftUserLoginSession.chosenDocuments = DocumentsPreviewInfo(_documentsToSign.value!!)
         _documentsToSign.value = emptyList()
-        onNavigateToDocumentsPreview()
+        _shouldNavigateToDocumentsPreview.value = true
+    }
+
+    @MainThread
+    fun resetShouldNavigateToDocumentsPreviewState() {
+        _shouldNavigateToDocumentsPreview.value = false
     }
 
     @MainThread

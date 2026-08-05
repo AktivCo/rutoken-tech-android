@@ -6,13 +6,10 @@
 
 package ru.rutoken.tech.ui.shift
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.google.accompanist.navigation.material.bottomSheet
 import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
-import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.session.AppSessionType
 import ru.rutoken.tech.ui.main.Destination
 import ru.rutoken.tech.ui.main.composable
@@ -42,16 +39,8 @@ sealed class ShiftDestination(override val route: String) : Destination {
     data object DocumentsSign : ShiftDestination("shift/documents/sign")
 }
 
-fun NavGraphBuilder.addShiftDestinations(
-    navController: NavController,
-    sessionHolder: AppSessionHolder,
-    openDrawer: () -> Unit,
-) {
+fun NavGraphBuilder.addShiftDestinations(navController: NavController, openDrawer: () -> Unit) {
     composable(ShiftDestination.Start) {
-        LaunchedEffect(Unit) {
-            sessionHolder.resetSession() // Clear session on Shift start screen every time it is opened
-        }
-
         ShiftStartScreen(
             viewModel = koinViewModel<ShiftStartScreenViewModel>(),
             onNavigateToUserLogin = {
@@ -98,10 +87,11 @@ fun NavGraphBuilder.addShiftDestinations(
 
     composable(ShiftDestination.Documents) {
         DocumentsScreen(
-            viewModel = koinViewModel<DocumentsViewModel>(
-                parameters = { parametersOf({ navController.navigate(ShiftDestination.DocumentsPreview.route) }) }
-            ),
+            viewModel = koinViewModel<DocumentsViewModel>(),
             onNavigateBack = navController::popBackStack,
+            onNavigateToDocumentsPreview = {
+                navController.navigate(ShiftDestination.DocumentsPreview.route) { launchSingleTop = true }
+            }
         )
     }
 

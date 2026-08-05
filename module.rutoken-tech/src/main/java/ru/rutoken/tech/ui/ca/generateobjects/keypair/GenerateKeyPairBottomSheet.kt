@@ -11,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,7 +58,8 @@ fun GenerateKeyPairScreen(viewModel: GenerateKeyPairViewModel, onNavigateBack: (
     SuccessDialog(
         viewModel = viewModel,
         onDismissOrConfirm = {
-            scope.launch { sheetState.hide() }.invokeOnCompletion {
+            scope.launch {
+                sheetState.hide()
                 if (!sheetState.isVisible) {
                     onNavigateBack()
                 }
@@ -67,7 +69,9 @@ fun GenerateKeyPairScreen(viewModel: GenerateKeyPairViewModel, onNavigateBack: (
     ErrorDialog(viewModel)
 
     val shouldLogout by viewModel.shouldLogout.observeAsState(false)
-    if (shouldLogout) onLogout()
+    LaunchedEffect(shouldLogout) {
+        if (shouldLogout) onLogout()
+    }
 }
 
 @Composable

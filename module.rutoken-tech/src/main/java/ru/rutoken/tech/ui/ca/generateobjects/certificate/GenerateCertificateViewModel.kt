@@ -7,6 +7,7 @@
 package ru.rutoken.tech.ui.ca.generateobjects.certificate
 
 import androidx.annotation.MainThread
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -54,12 +55,31 @@ class GenerateCertificateViewModel(
     val keyPairs: LiveData<List<CkaID>>
         get() = _keyPairs
 
+    private val _selectedKeyPair = MutableLiveData(_keyPairs.value!!.first())
+    val selectedKeyPair: LiveData<CkaID> get() = _selectedKeyPair
+
+    private val _owner = MutableLiveData(TextFieldValue())
+    val owner: LiveData<TextFieldValue> get() = _owner
+
     private val _shouldLogout = MutableLiveData(false)
     val shouldLogout: LiveData<Boolean> get() = _shouldLogout
 
     private var hasPinChanged = false
 
-    fun generateGostCertificate(keyPairCkaId: CkaID, owner: String) {
+    @MainThread
+    fun onKeyPairSelected(keyPair: CkaID) {
+        _selectedKeyPair.value = keyPair
+    }
+
+    @MainThread
+    fun onOwnerChanged(owner: TextFieldValue) {
+        _owner.value = owner
+    }
+
+    fun generateGostCertificate() {
+        val keyPairCkaId = _selectedKeyPair.value!!
+        val owner = _owner.value!!.text
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val caSession = sessionHolder.requireCaSession()

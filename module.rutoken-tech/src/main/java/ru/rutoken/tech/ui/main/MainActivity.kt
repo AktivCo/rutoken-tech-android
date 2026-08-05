@@ -29,7 +29,9 @@ import com.google.accompanist.navigation.material.ModalBottomSheetLayout
 import com.google.accompanist.navigation.material.rememberBottomSheetNavigator
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
+import org.koin.compose.koinInject
 import ru.rutoken.tech.pkcs11.Pkcs11Launcher
+import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.ui.about.AboutDestination
 import ru.rutoken.tech.ui.bank.BankDestination
 import ru.rutoken.tech.ui.ca.CaDestination
@@ -54,6 +56,7 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun RootContent() {
+        val sessionHolder: AppSessionHolder = koinInject()
         val bottomSheetNavigator = rememberBottomSheetNavigator()
         val navController = rememberNavController(bottomSheetNavigator)
 
@@ -64,6 +67,11 @@ class MainActivity : FragmentActivity() {
         val scope = rememberCoroutineScope()
         val openDrawer = { scope.launch { drawerState.open() } }
         val closeDrawer = { scope.launch { drawerState.close() } }
+
+        val navigateToSection = { route: String ->
+            sessionHolder.resetSession()
+            navController.navigate(route) { clearNavGraph(navController) }
+        }
 
         if (drawerState.isOpen) {
             BackHandler { closeDrawer() }
@@ -76,20 +84,10 @@ class MainActivity : FragmentActivity() {
                     MainDrawerContent(
                         currentDestination = currentDestination,
                         onCloseDrawer = { closeDrawer() },
-                        onNavigateToBank = {
-                            navController.navigate(BankDestination.Start.route) { clearNavGraph(navController) }
-                        },
-                        onNavigateToCa = {
-                            navController.navigate(CaDestination.Start.route) { clearNavGraph(navController) }
-                        },
-                        onNavigateToAbout = {
-                            navController.navigate(AboutDestination.About.route) {
-                                clearNavGraph(navController)
-                            }
-                        },
-                        onNavigateToShift = {
-                            navController.navigate(ShiftDestination.Start.route) { clearNavGraph(navController) }
-                        }
+                        onNavigateToBank = { navigateToSection(BankDestination.Start.route) },
+                        onNavigateToCa = { navigateToSection(CaDestination.Start.route) },
+                        onNavigateToAbout = { navigateToSection(AboutDestination.About.route) },
+                        onNavigateToShift = { navigateToSection(ShiftDestination.Start.route) }
                     )
                 }
             },

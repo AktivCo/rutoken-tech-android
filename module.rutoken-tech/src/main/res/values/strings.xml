@@ -190,6 +190,10 @@
     <!--Related to sharing file scenario-->
     <string name="share_document">Поделиться</string>
 
+    <!--Related to Rutoken Control Panel-->
+    <string name="control_panel_required">Для работы приложения необходимо установить Панель управления Рутокен</string>
+    <string name="control_panel_install">Установить</string>
+
     <!--Related to shift start screen-->
     <string name="shift_header_title">Мобильные бригады</string>
 </resources>

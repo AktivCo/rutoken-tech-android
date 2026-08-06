@@ -7,6 +7,14 @@
     <uses-permission android:name="android.permission.USE_SPI" tools:node="remove"
         tools:ignore="SystemPermissionTypo" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+
+            <data android:scheme="market" />
+        </intent>
+    </queries>
+
     <application
         android:name="ru.rutoken.tech.RutokenTechApplication"
         android:allowBackup="true"

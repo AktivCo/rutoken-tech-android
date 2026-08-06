@@ -17,6 +17,7 @@ import ru.rutoken.pkcs11wrapper.main.Pkcs11Module
 import ru.rutoken.tech.database.Database
 import ru.rutoken.tech.helpers.AssetsHelper
 import ru.rutoken.tech.helpers.FilesHelper
+import ru.rutoken.tech.pcsc.ControlPanelPrompt
 import ru.rutoken.tech.pkcs11.Pkcs11Launcher
 import ru.rutoken.tech.pkcs11.RtPkcs11Module
 import ru.rutoken.tech.repository.bank.BankUserRepository
@@ -54,6 +55,7 @@ val koinModule = module {
     single<ShiftSignedDocumentRepository> { ShiftSignedDocumentRepositoryImpl(get()) }
     single { TokenManager() }
     single { AppSessionHolder() }
+    single { ControlPanelPrompt(androidContext()) }
     singleOf(::AssetsHelper)
     singleOf(::FilesHelper)
 

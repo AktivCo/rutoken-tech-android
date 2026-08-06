@@ -14,15 +14,30 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.navigation.material.ModalBottomSheetLayout
@@ -30,6 +45,11 @@ import com.google.accompanist.navigation.material.rememberBottomSheetNavigator
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.compose.koinInject
+import org.koin.compose.koinInject
+import ru.rutoken.tech.R
+import ru.rutoken.tech.pcsc.ControlPanelPrompt
+import ru.rutoken.tech.pcsc.isControlPanelPageAvailable
+import ru.rutoken.tech.pcsc.launchControlPanelPage
 import ru.rutoken.tech.pkcs11.Pkcs11Launcher
 import ru.rutoken.tech.session.AppSessionHolder
 import ru.rutoken.tech.ui.about.AboutDestination
@@ -64,6 +84,7 @@ class MainActivity : FragmentActivity() {
         val currentDestination = navBackStackEntry?.destination?.route ?: BankDestination.Start.route
 
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+        val snackbarHostState = remember { SnackbarHostState() }
         val scope = rememberCoroutineScope()
         val openDrawer = { scope.launch { drawerState.open() } }
         val closeDrawer = { scope.launch { drawerState.close() } }
@@ -92,11 +113,48 @@ class MainActivity : FragmentActivity() {
                 }
             },
         ) {
-            ModalBottomSheetLayout(bottomSheetNavigator) {
-                MainNavHost(
-                    navHostController = navController,
-                    openDrawer = { openDrawer() }
+            Box(modifier = Modifier.fillMaxSize()) {
+                ModalBottomSheetLayout(bottomSheetNavigator) {
+                    MainNavHost(
+                        navHostController = navController,
+                        openDrawer = { openDrawer() }
+                    )
+                }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
                 )
+            }
+        }
+
+        ControlPanelPromptEffect(snackbarHostState)
+    }
+
+    @Composable
+    private fun ControlPanelPromptEffect(snackbarHostState: SnackbarHostState) {
+        val prompt: ControlPanelPrompt = koinInject()
+        val context = LocalContext.current
+        val message = stringResource(id = R.string.control_panel_required)
+        val actionLabel = stringResource(id = R.string.control_panel_install)
+            .takeIf { context.isControlPanelPageAvailable() }
+
+        LaunchedEffect(Unit) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (!prompt.shouldShow()) return@repeatOnLifecycle
+
+                val result = snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = actionLabel,
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Indefinite
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    context.launchControlPanelPage()
+                } else {
+                    prompt.onDismissed()
+                }
             }
         }
     }

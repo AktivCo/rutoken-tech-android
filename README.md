@@ -19,18 +19,30 @@ The application contains three sections:
 The project consists of two Gradle modules:
 
 * `module.rutoken-tech` is the main module containing all the business logic and UI of the application;
-* `test.use-cases-tests` is a module of instrumental tests in which the correctness of performing various operations
+* `test.use-cases-tests` is a module of instrumentation tests in which the correctness of performing various operations
   with the token is checked.
+
+The project has several build options configured to implement possible integration options with Rutoken devices:
+
+* `standalone` — Rutoken integration using
+  the [rtpcscbridge](https://search.maven.org/artifact/ru.rutoken.rtpcscbridge/rtpcscbridge) library. The library
+  documentation is located in
+  the [android-standalone-scheme-docs](https://github.com/AktivCo/android-standalone-scheme-docs) repository.
+* `rtpcsc` — Rutoken integration using the "Rutoken Control Panel" application and the library `rtpcsc.aar`.
+  Description of the integration scheme is available on
+  the [Integration using the Rutoken Control Panel](https://dev.rutoken.ru/pages/viewpage.action?pageId=54395671) page
+  of the Rutoken documentation portal.
 
 # Requirements
 
-Rutoken Technologies application should be built using Android SDK Platform 35 or newer and launched on devices with
+Rutoken Technologies application should be built using Android SDK Platform 36 or newer and launched on devices with
 Android 7 (API level 24) and newer.
 
 External dependencies required to build the application can be found in
 the [Rutoken SDK](https://www.rutoken.ru/developers/sdk/). Required libraries:
 
 * librtpkcs11ecp.so for the architectures: `armv7a` and `arm64`.
+* rtpcsc.aar if you want to build the `rtpcsc` variant.
 
 # Preliminary actions
 
@@ -49,8 +61,7 @@ testing purposes. Or follow these steps on your desktop computer:
 
 # How to build
 
-1. Before building the project, copy the downloaded external dependencies to the
-   directory `external/pkcs11ecp/android-<arch>/lib/`, where `<arch>` is the library architecture. Files location
+1. Before building the project, copy the downloaded external dependencies to the `external` directory. Files location
    example is shown below:
 
     ```Text
@@ -62,6 +73,9 @@ testing purposes. Or follow these steps on your desktop computer:
     |   | - android-arm64
     |   |   | - lib
     |   |   |   | - librtpkcs11ecp.so
+    | - rtpcsc
+    |   | - java
+    |   |   | - rtpcsc-<rtpcsc_version>.aar
     ```
 
 2. You can build the project in the following ways:
@@ -76,8 +90,8 @@ testing purposes. Or follow these steps on your desktop computer:
    ```
 
    After that, the apk files of the application can be found in the
-   directory `module.rutoken-tech/build/outputs/apk/<build_variant>`, where `<build_variant>` is the build variant
-   (debug or release).
+   directory `module.rutoken-tech/build/outputs/apk/<flavor>/<build_type>`, where `<flavor>` is the build flavor
+   (`standalone` or `rtpcsc`) and `<build_type>` is the build type (debug or release).
 
 # Restrictions
 

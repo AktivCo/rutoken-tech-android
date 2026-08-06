@@ -17,6 +17,8 @@ android {
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Specify the default flavor from the missing buildUsageType dimension in module.rutoken-tech
+        missingDimensionStrategy("scheme", "standalone")
     }
 
     compileOptions {

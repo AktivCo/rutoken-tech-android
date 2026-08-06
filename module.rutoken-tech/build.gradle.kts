@@ -13,6 +13,9 @@ base {
     archivesName.set("rutoken-tech")
 }
 
+val rtpcscFlavor = "rtpcsc"
+val rtpcscAarDirectory = rootProject.file("external/$rtpcscFlavor/java")
+
 android {
     namespace = "ru.rutoken.tech"
     compileSdk = 36
@@ -21,8 +24,8 @@ android {
         applicationId = "ru.rutoken.tech"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.2.5"
+        versionCode = 12
+        versionName = "1.2.6"
 
         ndk {
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
@@ -69,12 +72,32 @@ android {
         }
     }
 
+    flavorDimensions += "scheme"
+    productFlavors {
+        create("standalone") {
+            dimension = "scheme"
+            isDefault = true
+        }
+        create(rtpcscFlavor) {
+            dimension = "scheme"
+        }
+    }
+
     applicationVariants.all {
         val copyJniLibsTask = tasks.register("${name}CopyExternalJniLibs") {
             doLast { architectures.forEach { arch -> copyJniLibs(project, arch) } }
         }
         tasks.named("merge${name.firstCharToUpper()}JniLibFolders") {
             dependsOn(copyJniLibsTask)
+        }
+
+        if (flavorName == rtpcscFlavor) {
+            val checkRtPcscAarTask = tasks.register("${name}CheckExternalRtPcscAar") {
+                doLast { requireRtPcscAar() }
+            }
+            tasks.named("pre${name.firstCharToUpper()}Build") {
+                dependsOn(checkRtPcscAarTask)
+            }
         }
     }
 
@@ -139,11 +162,13 @@ dependencies {
     implementation(libs.kstatemachine)
     implementation(libs.rutoken.pkcs11jna) { isTransitive = false }
     implementation(libs.rutoken.pkcs11wrapper) { isTransitive = false }
-    implementation(libs.rutoken.rtpcscbridge)
     implementation(libs.rutoken.rtpki) {
         exclude("net.java.dev.jna", "jna")
     }
     implementation(platform(libs.compose.bom))
+
+    "rtpcscImplementation"(fileTree(mapOf("dir" to rtpcscAarDirectory, "include" to listOf("*.aar"))))
+    "standaloneImplementation"(libs.rutoken.rtpcscbridge)
 
     ksp(libs.room.compiler)
 
@@ -173,6 +198,14 @@ fun copyJniLibs(proj: Project, architecture: Architecture) {
     val dependencyArch = "android-${architecture.depArch}"
 
     copyFromBinaryDeps(rootDir.absolutePath, "pkcs11ecp", dependencyArch, "librtpkcs11ecp.so", jniLibs)
+}
+
+fun requireRtPcscAar() {
+    val aars = rtpcscAarDirectory.listFiles { file -> file.isFile && file.extension == "aar" }.orEmpty()
+    check(aars.isNotEmpty()) {
+        "Not found rtpcsc-<version>.aar in directory $rtpcscAarDirectory. Download it from the Rutoken SDK " +
+                "(https://www.rutoken.ru/developers/sdk/) and copy to that directory, see README for details."
+    }
 }
 
 fun requireFileInDirectory(directory: String, file: String) =

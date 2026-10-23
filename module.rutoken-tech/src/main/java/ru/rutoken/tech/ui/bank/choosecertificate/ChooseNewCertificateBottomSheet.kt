@@ -6,6 +6,7 @@
 
 package ru.rutoken.tech.ui.bank.choosecertificate
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -131,7 +131,7 @@ private fun ChooseNewCertificateBottomSheet(
 @Composable
 private fun AskBiometryDialog(viewModel: ChooseNewCertificateViewModel) {
     val showDialog by viewModel.askBiometryDialog.observeAsState(false)
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
 
     if (showDialog) {
         ConfirmationAlertDialog(

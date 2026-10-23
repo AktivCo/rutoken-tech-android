@@ -2,6 +2,6 @@
 plugins {
     alias(libs.plugins.android.app) apply false
     alias(libs.plugins.android.lib) apply false
-    alias(libs.plugins.jetbrains.kotlinAndroid) apply false
+    alias(libs.plugins.jetbrains.kotlinCompose) apply false
     alias(libs.plugins.ksp) apply false
 }

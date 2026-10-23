@@ -16,17 +16,23 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 
 fun figmaPaddingValues(top: Dp, right: Dp, bottom: Dp, left: Dp) = PaddingValues(left, top, right, bottom)
 
 @Composable
-fun expandedSheetState(skipPartiallyExpanded: Boolean = true) = SheetState(
-    skipPartiallyExpanded = skipPartiallyExpanded,
-    density = LocalDensity.current,
-    initialValue = SheetValue.Expanded
-)
+fun expandedSheetState(skipPartiallyExpanded: Boolean = true): SheetState {
+    val density = LocalDensity.current
+    return SheetState(
+        skipPartiallyExpanded = skipPartiallyExpanded,
+        // The values were taken from BottomSheetDefaults internal constants
+        positionalThreshold = { with(density) { 56.dp.toPx() } },
+        velocityThreshold = { with(density) { 125.dp.toPx() } },
+        initialValue = SheetValue.Expanded
+    )
+}
 
 @Composable
 fun bottomSheetWindowInsets(): WindowInsets {

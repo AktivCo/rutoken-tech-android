@@ -35,7 +35,7 @@ The project has several build options configured to implement possible integrati
 
 # Requirements
 
-Rutoken Technologies application should be built using Android SDK Platform 36 or newer and launched on devices with
+Rutoken Technologies application should be built using Android SDK Platform 37 or newer and launched on devices with
 Android 7 (API level 24) and newer.
 
 External dependencies required to build the application can be found in

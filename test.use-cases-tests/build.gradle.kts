@@ -4,16 +4,15 @@ import java.nio.file.StandardCopyOption
 
 plugins {
     alias(libs.plugins.android.lib)
-    alias(libs.plugins.jetbrains.kotlinAndroid)
 }
 
 android {
     namespace = "ru.rutoken.tech.usecasestests"
 
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig.minSdk = 24
-    testOptions.targetSdk = 35
-    lint.targetSdk = 35
+    testOptions.targetSdk = 37
+    lint.targetSdk = 37
 
     defaultConfig {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -26,8 +25,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-    kotlinOptions.jvmTarget = "11"
-
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -35,19 +32,24 @@ android {
         }
     }
 
-    libraryVariants.all {
-        val copyJniLibsTask = tasks.register("${name}CopyExternalJniLibs") {
-            doLast { architectures.forEach { arch -> copyJniLibs(project, arch) } }
-        }
-        tasks.named("merge${name.firstCharToUpper()}JniLibFolders") {
-            dependsOn(copyJniLibsTask)
-        }
-    }
-
     packaging {
         resources {
+            merges += "META-INF/LICENSE.md"
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/21/OSGI-INF/MANIFEST.MF"
+        }
+    }
+}
+
+androidComponents {
+    val projectDirPath = projectDir.absolutePath
+    val rootDirPath = rootDir.absolutePath
+    onVariants { variant ->
+        val copyJniLibsTask = tasks.register("${variant.name}CopyExternalJniLibs") {
+            doLast { architectures.forEach { arch -> copyJniLibs(projectDirPath, rootDirPath, arch) } }
+        }
+        tasks.matching { it.name == "merge${variant.name.firstCharToUpper()}JniLibFolders" }.configureEach {
+            dependsOn(copyJniLibsTask)
         }
     }
 }
@@ -63,6 +65,7 @@ dependencies {
     androidTestImplementation(libs.jna) { artifact { type = "aar" } }
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.kotest.assertions.core)
+    androidTestImplementation(libs.kotlinx.coroutines.core)
     androidTestImplementation(libs.rutoken.pkcs11jna) { isTransitive = false }
     androidTestImplementation(libs.rutoken.pkcs11wrapper) { isTransitive = false }
     androidTestImplementation(libs.rutoken.rtpcscbridge)
@@ -78,11 +81,11 @@ data class Architecture(val depArch: String, val jniArch: String)
 
 fun String.firstCharToUpper() = replaceFirstChar { it.uppercase() }
 
-fun copyJniLibs(proj: Project, architecture: Architecture) {
-    val jniLibs = "${proj.projectDir}/src/main/jniLibs/${architecture.jniArch}"
+fun copyJniLibs(projectDir: String, rootDir: String, architecture: Architecture) {
+    val jniLibs = "$projectDir/src/main/jniLibs/${architecture.jniArch}"
     val dependencyArch = "android-${architecture.depArch}"
 
-    copyFromBinaryDeps(rootDir.absolutePath, "pkcs11ecp", dependencyArch, "librtpkcs11ecp.so", jniLibs)
+    copyFromBinaryDeps(rootDir, "pkcs11ecp", dependencyArch, "librtpkcs11ecp.so", jniLibs)
 }
 
 fun requireFileInDirectory(directory: String, file: String) =

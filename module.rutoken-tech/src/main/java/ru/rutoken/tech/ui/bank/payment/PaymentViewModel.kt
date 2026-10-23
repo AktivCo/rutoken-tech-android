@@ -60,8 +60,10 @@ class PaymentViewModel(
     private val bankUserLoginSession: BankUserLoginAppSession
         get() = sessionHolder.requireBankUserLoginSession()
 
-    private val _payment = MutableLiveData(bankUserLoginSession.payments.first { it.title == paymentTitle })
-    val payment: LiveData<Payment> get() = _payment
+    private val sessionPayment = bankUserLoginSession.payments.first { it.title == paymentTitle }
+
+    val payment: LiveData<Payment>
+        field = MutableLiveData(sessionPayment.copy())
 
     private val _operationCompleted = MutableLiveData(false)
     val operationCompleted: LiveData<Boolean> get() = _operationCompleted
@@ -80,7 +82,7 @@ class PaymentViewModel(
 
     @MainThread
     fun onUserActionButtonClicked() {
-        with(_payment.value!!) {
+        with(payment.value!!) {
             when (userActionType) {
                 UserActionType.SIGN -> {
                     bankUserLoginSession.operationWithToken = ::signPaymentOnTokenAuth
@@ -109,7 +111,7 @@ class PaymentViewModel(
     }
 
     fun getSuggestedFileName(): String {
-        return with(_payment.value!!) {
+        return with(payment.value!!) {
             val sharedData = getSharedData(applicationContext)
             if (sharedData.size == 1) {
                 sharedData.first().name
@@ -125,7 +127,7 @@ class PaymentViewModel(
             logw { "The file could not be saved to the internal storage. The passed URI is null." }
         } else {
             viewModelScope.launch(Dispatchers.IO) {
-                with(_payment.value!!) {
+                with(payment.value!!) {
                     val sharedData = getSharedData(applicationContext)
                     val downloadedFile = if (sharedData.size == 1) {
                         sharedData.first()
@@ -141,7 +143,7 @@ class PaymentViewModel(
     @MainThread
     fun onSharePaymentClicked(onSharedFilesReady: (List<File>) -> Unit) {
         viewModelScope.launch {
-            onSharedFilesReady(_payment.value!!.getSharedData(applicationContext))
+            onSharedFilesReady(payment.value!!.getSharedData(applicationContext))
         }
     }
 
@@ -156,7 +158,8 @@ class PaymentViewModel(
     }
 
     private suspend fun signPaymentOnTokenAuth(session: RtPkcs11Session) {
-        session.signPayment(_payment.value!!, bankUserLoginSession.certificateCkaId, applicationContext)
+        session.signPayment(sessionPayment, bankUserLoginSession.certificateCkaId, applicationContext)
+        payment.postValue(sessionPayment.copy())
         _operationCompleted.postValue(true)
         _operationCompletedDialogState.postValue(DialogState(true, DialogData(R.string.sign_operation_completed)))
     }
@@ -201,7 +204,8 @@ class PaymentViewModel(
     }
 
     private suspend fun doVerifyPaymentSignature(provider: CmsOperationProvider, session: RtPkcs11Session? = null) {
-        val verifyResult = verifyPaymentSignature(_payment.value!!, applicationContext, provider, session)
+        val verifyResult = verifyPaymentSignature(sessionPayment, applicationContext, provider, session)
+        payment.postValue(sessionPayment.copy())
         _operationCompleted.postValue(true)
 
         when (verifyResult) {
@@ -220,7 +224,8 @@ class PaymentViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _showProgress.postValue(true)
-                encryptPayment(_payment.value!!, bankUserLoginSession.encryptionAlgorithm, applicationContext)
+                encryptPayment(sessionPayment, bankUserLoginSession.encryptionAlgorithm, applicationContext)
+                payment.postValue(sessionPayment.copy())
                 _operationCompleted.postValue(true)
                 _operationCompletedDialogState.postValue(
                     DialogState(true, DialogData(R.string.encrypt_operation_completed))
@@ -236,11 +241,12 @@ class PaymentViewModel(
 
     private suspend fun decryptPaymentOnTokenAuth(session: Pkcs11Session) {
         session.decryptPayment(
-            _payment.value!!,
+            sessionPayment,
             bankUserLoginSession.certificateCkaId,
             bankUserLoginSession.certificate,
             applicationContext
         )
+        payment.postValue(sessionPayment.copy())
         _operationCompleted.postValue(true)
         _operationCompletedDialogState.postValue(DialogState(true, DialogData(R.string.decrypt_operation_completed)))
     }

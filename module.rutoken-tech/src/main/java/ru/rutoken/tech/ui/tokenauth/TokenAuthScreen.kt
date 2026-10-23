@@ -6,6 +6,7 @@
 
 package ru.rutoken.tech.ui.tokenauth
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -15,7 +16,6 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.fragment.app.FragmentActivity
@@ -37,7 +37,7 @@ fun TokenAuthScreen(
     val enterPinSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showEnterPinBottomSheet by remember { mutableStateOf(true) }
 
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
 
     if (showEnterPinBottomSheet) {
         EnterPinBottomSheet(

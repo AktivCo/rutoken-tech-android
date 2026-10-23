@@ -1,11 +1,10 @@
-import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 plugins {
     alias(libs.plugins.android.app)
-    alias(libs.plugins.jetbrains.kotlinAndroid)
+    alias(libs.plugins.jetbrains.kotlinCompose)
     alias(libs.plugins.ksp)
 }
 
@@ -18,12 +17,12 @@ val rtpcscAarDirectory = rootProject.file("external/$rtpcscFlavor/java")
 
 android {
     namespace = "ru.rutoken.tech"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ru.rutoken.tech"
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 12
         versionName = "1.2.6"
 
@@ -83,24 +82,6 @@ android {
         }
     }
 
-    applicationVariants.all {
-        val copyJniLibsTask = tasks.register("${name}CopyExternalJniLibs") {
-            doLast { architectures.forEach { arch -> copyJniLibs(project, arch) } }
-        }
-        tasks.named("merge${name.firstCharToUpper()}JniLibFolders") {
-            dependsOn(copyJniLibsTask)
-        }
-
-        if (flavorName == rtpcscFlavor) {
-            val checkRtPcscAarTask = tasks.register("${name}CheckExternalRtPcscAar") {
-                doLast { requireRtPcscAar() }
-            }
-            tasks.named("pre${name.firstCharToUpper()}Build") {
-                dependsOn(checkRtPcscAarTask)
-            }
-        }
-    }
-
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
 
@@ -108,32 +89,52 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-    kotlinOptions {
-        jvmTarget = "11"
-        freeCompilerArgs += listOf(
-            "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
-            "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi",
-            "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
-            "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
-            "-opt-in=com.google.accompanist.navigation.material.ExperimentalMaterialNavigationApi"
-        )
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
-    }
-
     packaging {
         resources {
+            merges += "META-INF/LICENSE.md"
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "META-INF/versions/21/OSGI-INF/MANIFEST.MF"
         }
+    }
+}
+
+androidComponents {
+    val projectDirPath = projectDir.absolutePath
+    val rootDirPath = rootDir.absolutePath
+    onVariants { variant ->
+        val copyJniLibsTask = tasks.register("${variant.name}CopyExternalJniLibs") {
+            doLast { architectures.forEach { arch -> copyJniLibs(projectDirPath, rootDirPath, arch) } }
+        }
+        tasks.matching { it.name == "merge${variant.name.firstCharToUpper()}JniLibFolders" }.configureEach {
+            dependsOn(copyJniLibsTask)
+        }
+
+        if (variant.flavorName == rtpcscFlavor) {
+            val checkRtPcscAarTask = tasks.register("${variant.name}CheckExternalRtPcscAar") {
+                doLast { requireRtPcscAar() }
+            }
+            tasks.matching { it.name == "pre${variant.name.firstCharToUpper()}Build" }.configureEach {
+                dependsOn(checkRtPcscAarTask)
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.foundation.layout.ExperimentalLayoutApi",
+            "androidx.compose.foundation.ExperimentalFoundationApi",
+            "kotlinx.coroutines.ExperimentalCoroutinesApi",
+            "com.google.accompanist.navigation.material.ExperimentalMaterialNavigationApi"
+        )
     }
 }
 
@@ -193,11 +194,11 @@ data class Architecture(val depArch: String, val jniArch: String)
 
 fun String.firstCharToUpper() = replaceFirstChar { it.uppercase() }
 
-fun copyJniLibs(proj: Project, architecture: Architecture) {
-    val jniLibs = "${proj.projectDir}/src/main/jniLibs/${architecture.jniArch}"
+fun copyJniLibs(projectDir: String, rootDir: String, architecture: Architecture) {
+    val jniLibs = "$projectDir/src/main/jniLibs/${architecture.jniArch}"
     val dependencyArch = "android-${architecture.depArch}"
 
-    copyFromBinaryDeps(rootDir.absolutePath, "pkcs11ecp", dependencyArch, "librtpkcs11ecp.so", jniLibs)
+    copyFromBinaryDeps(rootDir, "pkcs11ecp", dependencyArch, "librtpkcs11ecp.so", jniLibs)
 }
 
 fun requireRtPcscAar() {
@@ -240,12 +241,8 @@ tasks.named("clean") {
 
 fun getCommitHash(): String {
     try {
-        val stdout = ByteArrayOutputStream()
-        exec {
-            commandLine("git", "rev-parse", "--short", "HEAD")
-            standardOutput = stdout
-        }
-        return stdout.toString().trim()
+        return providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
+            .standardOutput.asText.get().trim()
     } catch (_: Exception) {
         return "-------"
     }

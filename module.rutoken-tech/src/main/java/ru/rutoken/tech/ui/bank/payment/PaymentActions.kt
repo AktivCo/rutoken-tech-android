@@ -97,7 +97,6 @@ suspend fun Pkcs11Session.decryptPayment(
     applicationContext: Context,
 ) {
     payment.apply {
-        val keyPair = findGost256KeyPairByCkaId(certificateCkaId)
         /*
          * BouncyCastleCmsOperations#decrypt method can be used if the GOST 28147-89 encryption algorithm is used
          * throughout the application:
@@ -112,8 +111,7 @@ suspend fun Pkcs11Session.decryptPayment(
         actionResultData = RtPkiCmsOperations.decrypt(
             session = this@decryptPayment,
             data = getActionData(applicationContext).decoded,
-            publicKey = keyPair.publicKey,
-            privateKey = keyPair.privateKey
+            privateKeyId = certificateCkaId
         ).toBase64String()
 
         actionTime = LocalDateTime.now()

@@ -8,13 +8,12 @@ package ru.rutoken.tech.rtpki
 
 import com.sun.jna.Native
 import com.sun.jna.NativeLibrary
-import ru.rutoken.pkcs11jna.RtPkcs11
 import ru.rutoken.rtpki.RtPki
 
 object RtPkiLibrary {
     val INSTANCE: RtPki by lazy {
         NativeLibrary.getInstance("crypto")
-        NativeLibrary.getInstance("rtengine")
+        NativeLibrary.getInstance("rutoken-ossl-provider")
         Native.load("rtpki", RtPki::class.java)
     }
 }

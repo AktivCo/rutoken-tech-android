@@ -27,8 +27,8 @@ navigation-compose = "2.10.2"
 pkcs11jna = "4.0.0"
 pkcs11wrapper = "4.2.0"
 room = "2.7.2"
-rtpcscbridge = "1.4.4-e10c97c8" # TODO change to release
-rtpki = "0.1.0"
+rtpcscbridge = "1.4.4"
+rtpki = "0.2.0"
 
 [libraries]
 accompanist-navigation-material = { module = "com.google.accompanist:accompanist-navigation-material", version.ref = "accompanist-navigation-material" }

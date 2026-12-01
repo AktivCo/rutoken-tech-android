@@ -14,8 +14,6 @@ import org.bouncycastle.cert.X509CertificateHolder
 import ru.rutoken.pkcs11wrapper.constant.IPkcs11ReturnValue
 import ru.rutoken.pkcs11wrapper.main.Pkcs11Exception
 import ru.rutoken.pkcs11wrapper.main.Pkcs11Session
-import ru.rutoken.pkcs11wrapper.`object`.key.Pkcs11GostPrivateKeyObject
-import ru.rutoken.pkcs11wrapper.`object`.key.Pkcs11GostPublicKeyObject
 import ru.rutoken.rtpki.RtPkiData
 import ru.rutoken.rtpki.RtPkiDataFormat.RT_PKI_DER
 import ru.rutoken.rtpki.RtPkiDecryptParams
@@ -74,12 +72,11 @@ object RtPkiCmsOperations {
     }
 
     /**
-     * Decrypts CMS with Enveloped-data Content Type using the provided PKCS#11 keys.
+     * Decrypts CMS Enveloped-data using a private key on the token.
      *
      * @param session PKCS#11 session with logged-in user.
      * @param data CMS bytes in DER format to be decrypted.
-     * @param publicKey GOST public key.
-     * @param privateKey GOST private key.
+     * @param privateKeyId CKA_ID of the GOST private key.
      * @return Decrypted data as a bytes array.
      * @throws RtPkiException if rtpki operations fail.
      * @throws Pkcs11Exception if rtpkcs11ecp operations fail.
@@ -87,8 +84,7 @@ object RtPkiCmsOperations {
     suspend fun decrypt(
         session: Pkcs11Session,
         data: ByteArray,
-        publicKey: Pkcs11GostPublicKeyObject,
-        privateKey: Pkcs11GostPrivateKeyObject,
+        privateKeyId: ByteArray,
     ): ByteArray = withPkcs11CallContext {
         val functionListPtr = PointerByReference()
         val rtPkcs11Rv = RtPkcs11Library.INSTANCE.C_GetFunctionList(functionListPtr)
@@ -107,11 +103,7 @@ object RtPkiCmsOperations {
             )
             RtPkiException.throwIfNotOk("rt_pki_create_p11_session", rv)
 
-            val decryptParams = RtPkiDecryptParams(
-                rtPkiSessionPtr.value,
-                NativeLong(publicKey.handle),
-                NativeLong(privateKey.handle)
-            )
+            val decryptParams = RtPkiDecryptParams(rtPkiSessionPtr.value, privateKeyId)
             val decryptedDataSize = NativeLongByReference()
             val envelopedData = RtPkiData(RT_PKI_DER, data)
             rv = rtPki.rt_pki_cms_decrypt(decryptParams, envelopedData, null, decryptedDataSize)

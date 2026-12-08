@@ -71,7 +71,7 @@ import ru.rutoken.tech.utils.toDateString
 import java.util.Date
 import ru.rutoken.tech.pkcs11.findobjects.CertificateAndKeyContainer
 import ru.rutoken.tech.pkcs11.findobjects.EcCertificateAndKeyContainer
-import ru.rutoken.tech.pkcs11.findobjects.findCertificateAndKeyContainer
+import ru.rutoken.tech.pkcs11.findobjects.findCertificateAndKeyContainerByCkaId
 import ru.rutoken.tech.pkcs11.findobjects.findCertificateAndKeyContainers
 
 class LoginViewModel(
@@ -288,10 +288,11 @@ class LoginViewModel(
 
         withTokenSession(tokenData, tokenInfo, tokenUserPin) { session ->
             try {
-                session.findCertificateAndKeyContainer(
-                    ckaId = currentBankSession.certificateCkaId,
-                    certificateBytes = currentBankSession.certificate,
-                )
+                val container =
+                    session.findCertificateAndKeyContainerByCkaId(currentBankSession.certificateCkaId)
+
+                if (!currentBankSession.certificate.contentEquals(container.certificate.encoded))
+                    throw IllegalStateException("Certificate on Rutoken does not equal to the saved value")
 
                 if (currentBankSession.payments.isEmpty()) {
                     currentBankSession.payments = getInitialPaymentsStorage(

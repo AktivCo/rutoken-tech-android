@@ -11,11 +11,7 @@ import ru.rutoken.pkcs11wrapper.main.Pkcs11Session
 suspend fun Pkcs11Session.findCertificateAndKeyContainers(): List<CertificateAndKeyContainer> =
     findGost256CertificateAndKeyContainers() + findEcCertificateAndKeyContainers()
 
-suspend fun Pkcs11Session.findCertificateAndKeyContainer(
+suspend fun Pkcs11Session.findCertificateAndKeyContainerByCkaId(
     ckaId: ByteArray,
-    certificateBytes: ByteArray,
 ): CertificateAndKeyContainer =
-    findCertificateAndKeyContainers().filter { container ->
-        container.ckaId.contentEquals(ckaId) &&
-                container.certificate.encoded.contentEquals(certificateBytes)
-    }.singleOrThrow()
+    findCertificateAndKeyContainers().filter { it.ckaId.contentEquals(ckaId) }.singleOrThrow()

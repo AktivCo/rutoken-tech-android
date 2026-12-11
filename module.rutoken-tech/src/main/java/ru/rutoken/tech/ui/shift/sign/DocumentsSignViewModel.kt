@@ -18,13 +18,19 @@ import kotlinx.coroutines.withContext
 import org.bouncycastle.cert.X509CertificateHolder
 import ru.rutoken.pkcs11wrapper.constant.standard.Pkcs11UserType
 import ru.rutoken.pkcs11wrapper.datatype.Pkcs11TokenInfo
-import ru.rutoken.pkcs11wrapper.`object`.key.Pkcs11GostPrivateKeyObject
 import ru.rutoken.pkcs11wrapper.rutoken.main.RtPkcs11Session
 import ru.rutoken.pkcs11wrapper.rutoken.main.RtPkcs11Token
 import ru.rutoken.tech.R
+import ru.rutoken.tech.bouncycastle.EcCmsOperations
+import ru.rutoken.tech.bouncycastle.signature.EcdsaContentSigner
+import ru.rutoken.tech.bouncycastle.signature.EcdsaSignature
 import ru.rutoken.tech.ca.LocalCA
 import ru.rutoken.tech.helpers.AssetsHelper
-import ru.rutoken.tech.pkcs11.findobjects.findGost256CertificateAndKeyContainers
+import ru.rutoken.tech.pkcs11.Pkcs11CallScope.withPkcs11CallContext
+import ru.rutoken.tech.pkcs11.findobjects.CertificateAndKeyContainer
+import ru.rutoken.tech.pkcs11.findobjects.EcCertificateAndKeyContainer
+import ru.rutoken.tech.pkcs11.findobjects.Gost256CertificateAndKeyContainer
+import ru.rutoken.tech.pkcs11.findobjects.findCertificateAndKeyContainers
 import ru.rutoken.tech.pkcs11.serialNumberTrimmed
 import ru.rutoken.tech.repository.shift.signeddocument.ShiftSignedDocumentRepository
 import ru.rutoken.tech.session.AppSessionHolder
@@ -126,16 +132,26 @@ class DocumentsSignViewModel(
             withContext(Dispatchers.IO) {
                 try {
                     val token = connectTokenDelegate.findFirstToken(tokenManager).token
+                    val tokenInfo = token.tokenInfo
                     var shouldClosePinBottomSheet = false
 
-                    withTokenSession(token, token.tokenInfo, tokenUserPin) { session ->
-                        val tokenContainers = session.findGost256CertificateAndKeyContainers()
-                        val firstContainer = tokenContainers.firstOrNull { it.certificate.isValidOn(Date()) }
+                    withTokenSession(token, tokenInfo, tokenUserPin) { session ->
+                        val now = Date()
+                        val validContainers = session.findCertificateAndKeyContainers()
+                            .filter { it.certificate.isValidOn(now) }
+
+                        val firstContainer = if (tokenInfo.serialNumberTrimmed == shiftUserLoginSession.tokenSerial) {
+                            validContainers.firstOrNull {
+                                it.ckaId.contentEquals(shiftUserLoginSession.certificateCkaId) &&
+                                        it.certificate.encoded.contentEquals(shiftUserLoginSession.certificate)
+                            }
+                        } else {
+                            validContainers.firstOrNull()
+                        }
                         if (firstContainer != null) {
                             documentsToSign = session.signDocuments(
                                 documents = documentsToSign,
-                                certificate = firstContainer.certificate,
-                                privateKey = firstContainer.keyPair.privateKey,
+                                container = firstContainer,
                             )
 
                             _signatoriesInfo.postValue(
@@ -217,20 +233,33 @@ class DocumentsSignViewModel(
 
     private suspend fun RtPkcs11Session.signDocuments(
         documents: List<Document>,
-        certificate: X509CertificateHolder,
-        privateKey: Pkcs11GostPrivateKeyObject,
+        container: CertificateAndKeyContainer,
     ): List<Document> {
         return documents.map { document ->
-            document.copy(
-                signedCms = CmsOperations.signDetachedGost256Hardware(
+            val data = assetsHelper.loadAsset(document.assetName)
+
+            val signedCms = when (container) {
+                is Gost256CertificateAndKeyContainer -> CmsOperations.signDetachedGost256Hardware(
                     session = this@signDocuments,
-                    data = assetsHelper.loadAsset(document.assetName),
+                    privateKey = container.keyPair.privateKey,
+                    data = data,
                     existingCmsBytes = document.signedCms,
-                    privateKey = privateKey,
-                    certificate = certificate,
-                    additionalCertificates = listOf(X509CertificateHolder(LocalCA.caCertificateGost))
+                    certificate = container.certificate,
+                    additionalCertificates = listOf(X509CertificateHolder(LocalCA.caCertificateGost)),
                 )
-            )
+
+                is EcCertificateAndKeyContainer -> withPkcs11CallContext {
+                    val signature = EcdsaSignature(this@signDocuments, container.keyPair.privateKey)
+                    EcCmsOperations.signDetached(
+                        data = data,
+                        contentSigner = EcdsaContentSigner(signature),
+                        certificate = container.certificate,
+                        additionalCertificates = listOf(X509CertificateHolder(LocalCA.caCertificateEcdsa)),
+                        existingCmsBytes = document.signedCms,
+                    )
+                }
+            }
+            document.copy(signedCms = signedCms)
         }
     }
 }

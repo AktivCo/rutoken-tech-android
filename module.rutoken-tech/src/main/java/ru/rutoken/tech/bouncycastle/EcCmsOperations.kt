@@ -28,6 +28,7 @@ import ru.rutoken.tech.ui.bank.payments.Base64String
 import ru.rutoken.tech.utils.base64ToPrivateKey
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import org.bouncycastle.cms.CMSSignedData
 
 object EcCmsOperations {
     fun signDetached(
@@ -35,9 +36,15 @@ object EcCmsOperations {
         contentSigner: ContentSigner,
         certificate: X509CertificateHolder,
         additionalCertificates: List<X509CertificateHolder> = emptyList(),
+        existingCmsBytes: ByteArray? = null,
     ): ByteArray {
         val digestProvider = JcaDigestCalculatorProviderBuilder().setProvider(BouncyCastleProvider.PROVIDER_NAME).build()
         val generator = CMSSignedDataGenerator().apply {
+            existingCmsBytes?.let {
+                val existingCms = CMSSignedData(CMSProcessableByteArray(data), it)
+                addCertificates(existingCms.certificates)
+                addSigners(existingCms.signerInfos)
+            }
             addCertificate(certificate)
             additionalCertificates.forEach { addCertificate(it) }
             addSignerInfoGenerator(SignerInfoGeneratorBuilder(digestProvider).build(contentSigner, certificate))

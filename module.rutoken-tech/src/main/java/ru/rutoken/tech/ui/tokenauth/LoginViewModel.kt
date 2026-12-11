@@ -24,8 +24,6 @@ import ru.rutoken.tech.R
 import ru.rutoken.tech.pkcs11.Pkcs11CallScope.withPkcs11CallContext
 import ru.rutoken.tech.pkcs11.findobjects.Gost256CertificateAndKeyContainer
 import ru.rutoken.tech.pkcs11.findobjects.findEcKeyPairsWithoutCertificate
-import ru.rutoken.tech.pkcs11.findobjects.findGost256CertificateAndKeyContainerByCkaId
-import ru.rutoken.tech.pkcs11.findobjects.findGost256CertificateAndKeyContainers
 import ru.rutoken.tech.pkcs11.findobjects.findGost256KeyContainers
 import ru.rutoken.tech.pkcs11.serialNumberTrimmed
 import ru.rutoken.tech.repository.bank.BankUserRepository
@@ -233,7 +231,7 @@ class LoginViewModel(
         var certificates: List<Certificate> = listOf()
 
         withTokenSession(tokenData, tokenInfo, tokenUserPin) { session ->
-            certificates = session.findGost256CertificateAndKeyContainers().map { container ->
+            certificates = session.findCertificateAndKeyContainers().map { container ->
                 container.toDomainCertificate(isShiftCertificate = true)
             }.toMutableList().apply { sortBy { it.errorText != null } }
         }
@@ -256,7 +254,7 @@ class LoginViewModel(
         withTokenSession(tokenData, tokenInfo, tokenUserPin) { session ->
             try {
                 val container =
-                    session.findGost256CertificateAndKeyContainerByCkaId(currentShiftSession.certificateCkaId)
+                    session.findCertificateAndKeyContainerByCkaId(currentShiftSession.certificateCkaId)
 
                 if (!currentShiftSession.certificate.contentEquals(container.certificate.encoded))
                     throw IllegalStateException("Certificate on Rutoken does not equal to the saved value")
